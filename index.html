@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Grand Premiere | HARSHADA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@100;300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: rgba(0, 242, 255, 0.9);
+            --neon-pink: rgba(255, 0, 222, 0.95);
+            --gold: #ffd700;
+            --seafoam-blue: #00edd0; 
+            --glass: rgba(0, 0, 0, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background-color: #000;
+            color: #fff !important;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            perspective: 2000px;
+        }
+
+        #bg-parallax {
+            position: fixed; top: -15%; left: -15%; width: 130%; height: 130%;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.2)),
+                        url('https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?q=80&w=2071&auto=format&fit=crop');
+            background-size: cover; background-position: center;
+            z-index: -2; animation: spaceDrift 80s infinite linear alternate;
+        }
+
+        @keyframes spaceDrift { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        
+        .curtain { position: fixed; top: 0; width: 50.5%; height: 100%; background: #2b0202; z-index: 100; transition: transform 2.8s cubic-bezier(0.7, 0, 0.3, 1); box-shadow: 0 0 80px #000; pointer-events: none; }
+        .curtain-left { left: 0; border-right: 3px solid var(--gold); }
+        .curtain-right { right: 0; border-left: 3px solid var(--gold); }
+        .curtain-open .curtain-left { transform: translateX(-100%); }
+        .curtain-open .curtain-right { transform: translateX(100%); }
+
+        .layer { position: absolute; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: opacity 1.5s ease; z-index: 10; }
+        .layer.active { opacity: 1; visibility: visible; }
+
+        .glass-panel {
+            background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--glass-border); padding: 40px 30px; border-radius: 40px;
+            max-width: 85%; box-shadow: 0 20px 50px rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+
+        .decorations { position: absolute; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: 3s ease; z-index: 5; }
+        .light-string { position: absolute; top: -50px; width: 1px; height: 220px; background: rgba(255, 255, 255, 0.2); transform-origin: top; }
+        .bulb { position: absolute; bottom: 0; left: -10px; width: 20px; height: 28px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 30px var(--gold); animation: bulb-flicker 2s infinite ease-in-out; }
+        @keyframes bulb-flicker { 0%, 100% { opacity: 0.8; } 50% { opacity: 0.4; } }
+
+        .zoom-reveal { animation: zoomIn 2.5s cubic-bezier(0.19, 1, 0.22, 1) forwards; }
+        @keyframes zoomIn { from { transform: scale(0.5); opacity: 0; filter: blur(20px); } to { transform: scale(1); opacity: 1; filter: blur(0px); } }
+
+        .final-title-name { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: clamp(3rem, 14vw, 9rem) !important; color: #fff; text-transform: uppercase; letter-spacing: 12px; margin: 10px 0; text-shadow: 0 0 30px var(--seafoam-blue); }
+        .cursive-title-big { font-family: 'Great Vibes', cursive; color: var(--neon-pink); text-shadow: 0 0 20px var(--neon-pink); font-size: clamp(3rem, 10vw, 5.5rem); font-weight: 400; margin: 0; }
+        
+        .proceed-btn { margin-top: 40px; padding: 18px 50px; background: rgba(255, 255, 255, 0.1); border: 1px solid #fff; color: #fff; font-family: 'Montserrat', sans-serif; font-weight: 700; cursor: pointer; border-radius: 100px; text-transform: uppercase; letter-spacing: 4px; transition: 0.4s; }
+        .proceed-btn:hover { background: #fff; color: #000; box-shadow: 0 0 30px #fff; }
+
+        .poem-line { font-family: 'Great Vibes', cursive; color: var(--gold); font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 8px 0; min-height: 1.5em; text-shadow: 0 0 10px rgba(255,215,0,0.3); }
+        .sparkle { position: absolute; border-radius: 50%; pointer-events: none; z-index: 1000; }
+    </style>
+</head>
+<body onmousedown="spawnSparkle(event)" ontouchstart="spawnSparkle(event)" onmousemove="parallax(event)">
+
+    <div id="bg-parallax"></div>
+    <div class="curtain curtain-left"></div> <div class="curtain curtain-right"></div>
+    <canvas id="star-canvas"></canvas>
+
+    <div class="decorations" id="decor-layer">
+        <div class="light-string" style="left: 20%; height: 240px;"><div class="bulb"></div></div>
+        <div class="light-string" style="left: 50%; height: 290px;"><div class="bulb" style="background: var(--neon-pink);"></div></div>
+        <div class="light-string" style="left: 80%; height: 220px;"><div class="bulb" style="background: var(--neon-blue);"></div></div>
+    </div>
+
+    <section id="l1" class="layer active" style="z-index: 110;">
+        <div class="glass-panel">
+            <h1 class="cursive-title-big">The Secret Chamber</h1>
+            <p style="letter-spacing: 8px; font-size: 0.7rem; text-transform: uppercase; color: var(--neon-blue); margin-top: 15px;">Where your magic begins</p>
+            <button class="proceed-btn" onclick="startExperience()">Open the Curtains</button>
+        </div>
+    </section>
+
+    <section id="l2" class="layer">
+        <div class="glass-panel">
+            <h2 class="cursive-title-big">A Universe Reborn</h2>
+            <p style="letter-spacing: 5px; font-size: 0.8rem; margin-top: 10px;">The stars align just for you</p>
+            <button class="proceed-btn" onclick="revealLights()">Light the Room</button>
+        </div>
+    </section>
+    
+    <section id="l3" class="layer">
+        <div class="glass-panel">
+            <h2 class="cursive-title-big">Ritual of Wishes</h2>
+            <div onclick="blowCandle()" style="cursor:pointer; margin: 30px 0;">
+                <svg viewBox="0 0 100 120" style="width:170px; height:180px;">
+                    <rect x="20" y="95" width="60" height="5" fill="rgba(255,255,255,0.2)" rx="2" />
+                    <rect x="15" y="70" width="70" height="25" fill="#ff4d6d" rx="8" stroke="#fff" />
+                    <rect x="25" y="50" width="50" height="20" fill="#ff4d6d" rx="8" stroke="#fff" />
+                    <rect x="47" y="32" width="6" height="18" fill="#fff" rx="1" />
+                    <path id="flame" d="M50 15 Q 56 25, 50 32 Q 44 25, 50 15" fill="var(--gold)">
+                        <animate attributeName="d" values="M50 15 Q 56 25, 50 32 Q 44 25, 50 15; M50 12 Q 58 25, 50 32 Q 42 25, 50 12; M50 15 Q 56 25, 50 32 Q 44 25, 50 15" dur="0.6s" repeatCount="indefinite" />
+                    </path>
+                </svg>
+            </div>
+            <div id="wish-box" style="display:none;"><input type="text" style="background:transparent; border:none; border-bottom:1px solid #fff; color:#fff; text-align:center; outline:none; font-size: 1.1rem; width: 260px;" placeholder="Whisper your wish..."></div>
+            <button id="to-l4" class="proceed-btn" style="display:none;" onclick="showLayer(4)">Proceed</button>
+        </div>
+    </section>
+
+    <section id="l4" class="layer"><div class="glass-panel"><h1 class="cursive-title-big">Symphony of Joy</h1><p style="letter-spacing: 3px; font-size: 0.8rem; margin-top: 10px; opacity: 0.8;">Tap the sky for firework displays</p><button class="proceed-btn" onclick="showLayer(5)">Enter Your Era</button></div></section>
+
+    <section id="l5" class="layer">
+        <div class="glass-panel">
+            <h2 class="cursive-title-big">Time Stands Still</h2>
+            <div id="age-widget" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0;">
+                <div><div id="yrs" style="font-size: 2.2rem; color: var(--gold);">0</div><div style="font-size: 0.6rem;">Years</div></div>
+                <div><div id="mths" style="font-size: 2.2rem; color: var(--gold);">0</div><div style="font-size: 0.6rem;">Months</div></div>
+                <div><div id="days" style="font-size: 2.2rem; color: var(--gold);">0</div><div style="font-size: 0.6rem;">Days</div></div>
+                <div><div id="hrs" style="font-size: 1rem;">0</div><div style="font-size: 0.5rem;">Hrs</div></div>
+                <div><div id="mins" style="font-size: 1rem;">0</div><div style="font-size: 0.5rem;">Mins</div></div>
+                <div><div id="secs" style="font-size: 1rem;">0</div><div style="font-size: 0.5rem;">Secs</div></div>
+            </div>
+            <button class="proceed-btn" onclick="showLayer(6)">The Final Reveal</button>
+        </div>
+    </section>
+
+    <section id="l6" class="layer">
+        <div class="glass-panel">
+            <h1 id="hb-zoom" class="cursive-title-big">Happy Birthday</h1>
+            <h2 id="hn-zoom" class="final-title-name">HARSHADA</h2>
+            <p style="font-weight: 300; font-size: 0.95rem; max-width: 85%; margin-top: 20px; line-height: 1.8;">"May you live and smile like an actress on your most magnificent stage."</p>
+            <button class="proceed-btn" onclick="startWritingLayer()">Next Sequence</button>
+        </div>
+    </section>
+
+    <section id="l7" class="layer">
+        <div class="glass-panel">
+            <div id="type-line-1" style="font-family: 'Montserrat'; font-weight: 900; font-size: clamp(1.8rem, 8vw, 3.5rem); color: #fff; letter-spacing: 5px; margin-bottom: 10px;"></div>
+            <div id="type-line-2" style="font-family: 'Montserrat'; font-weight: 900; font-size: clamp(2.5rem, 12vw, 5.5rem); color: var(--gold); text-shadow: 0 0 30px var(--gold); letter-spacing: 10px; min-height: 1.2em;"></div>
+            <p id="slogan-l7" style="margin-top: 35px; font-style: italic; opacity: 0; font-size: 1.1rem; color: var(--seafoam-blue); transition: 1.5s;">Always keep smiling at your grandest age.</p>
+            <button id="to-poem" class="proceed-btn" style="opacity:0;" onclick="startPoemLayer()">Read Your Poem</button>
+        </div>
+    </section>
+
+    <section id="l8" class="layer">
+        <div class="glass-panel" id="poem-box">
+            <div id="p1" class="poem-line"></div>
+            <div id="p2" class="poem-line"></div>
+            <div id="p3" class="poem-line"></div>
+            <div id="p4" class="poem-line"></div>
+            <div id="p5" class="poem-line"></div>
+            <div id="p6" class="poem-line"></div>
+            <p id="final-name" style="color: var(--seafoam-blue); font-size: 1.5rem; letter-spacing: 15px; margin-top: 30px; font-weight: 900; opacity: 0; transition: 2s;">HARSHADA</p>
+        </div>
+    </section>
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="dandolinesvio.mp3.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const music = document.getElementById('bg-music');
+
+        function startExperience() {
+            document.body.classList.add('curtain-open');
+            music.volume = 0.6;
+            music.play().catch(e => {
+                window.addEventListener('click', () => { music.play(); }, {once: true});
+            });
+            setTimeout(() => showLayer(2), 3000);
+        }
+
+        function revealLights() { document.getElementById('decor-layer').style.opacity = "1"; setTimeout(() => showLayer(3), 2500); }
+
+        function showLayer(id) {
+            document.querySelectorAll('.layer').forEach(l => l.classList.remove('active'));
+            document.getElementById(`l${id}`).classList.add('active');
+            if(id === 6) { 
+                document.getElementById('hb-zoom').classList.add('zoom-reveal');
+                setTimeout(() => document.getElementById('hn-zoom').classList.add('zoom-reveal'), 600);
+            }
+            if(id === 5) { updateAge(); setInterval(updateAge, 1000); }
+        }
+
+        function blowCandle() { document.getElementById('flame').style.display = 'none'; document.getElementById('wish-box').style.display = 'block'; document.getElementById('to-l4').style.display = "inline-block"; }
+
+        function typeWriter(text, elementId, speed, callback) {
+            let i = 0; const container = document.getElementById(elementId);
+            const timer = setInterval(() => {
+                if (i < text.length) { container.innerHTML += text.charAt(i); i++; } 
+                else { clearInterval(timer); if(callback) callback(); }
+            }, speed);
+        }
+
+        function startWritingLayer() {
+            showLayer(7);
+            typeWriter("HAPPY BIRTHDAY", "type-line-1", 100, () => {
+                typeWriter("HARSHU", "type-line-2", 150, () => {
+                    document.getElementById('slogan-l7').style.opacity = "1";
+                    setTimeout(() => document.getElementById('to-poem').style.opacity = "1", 1000);
+                });
+            });
+        }
+
+        function startPoemLayer() {
+            showLayer(8);
+            const poem = [
+                "In the theater of life, you're the star, the lead,",
+                "Glowing with brilliance in word and in deed.",
+                "With grace in your step and a smile so divine,",
+                "In the star chamber of hearts, you eternally shine.",
+                "May your story be grand, a masterpiece told,",
+                "In a world full of silver, you’re the purest of gold."
+            ];
+            let lineIdx = 0;
+            function typeNextLine() {
+                if (lineIdx < poem.length) {
+                    typeWriter(poem[lineIdx], `p${lineIdx + 1}`, 60, () => {
+                        lineIdx++; setTimeout(typeNextLine, 500);
+                    });
+                } else { document.getElementById('final-name').style.opacity = "1"; }
+            }
+            setTimeout(typeNextLine, 1000);
+        }
+
+        function updateAge() {
+            const birth = new Date("2007-06-18T00:00:00");
+            const now = new Date();
+            let yrs = now.getFullYear() - birth.getFullYear(), mths = now.getMonth() - birth.getMonth(), days = now.getDate() - birth.getDate();
+            if (days < 0) { mths--; days += 30; }
+            if (mths < 0) { yrs--; mths += 12; }
+            document.getElementById('yrs').innerText = yrs; document.getElementById('mths').innerText = mths; document.getElementById('days').innerText = days;
+            document.getElementById('hrs').innerText = now.getHours(); document.getElementById('mins').innerText = now.getMinutes(); document.getElementById('secs').innerText = now.getSeconds();
+        }
+
+        function parallax(e) {
+            const x = (window.innerWidth - (e.pageX || e.touches[0].pageX) * 2) / 90;
+            const y = (window.innerHeight - (e.pageY || e.touches[0].pageY) * 2) / 90;
+            document.getElementById('bg-parallax').style.transform = `translateX(${x}px) translateY(${y}px)`;
+        }
+
+        window.addEventListener('mousedown', (e) => {
+            if(!document.getElementById('l4').classList.contains('active')) return;
+            const colors = ['#00f2ff', '#ff00de', '#ffd700', '#ffffff'];
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'sparkle';
+                const col = colors[Math.floor(Math.random()*colors.length)];
+                p.style.cssText = `background:${col}; box-shadow:0 0 10px ${col}; width:4px; height:4px; left:${e.clientX}px; top:${e.clientY}px; border-radius:50%; position:absolute;`;
+                document.body.appendChild(p);
+                const ang = Math.random()*6.28, vel = Math.random()*10;
+                let vx = Math.cos(ang)*vel, vy = Math.sin(ang)*vel, op = 1, px = e.clientX, py = e.clientY;
+                const m = setInterval(() => { px+=vx; py+=vy; vy+=0.15; op-=0.02; p.style.transform = `translate(${px-e.clientX}px, ${py-e.clientY}px) scale(${op})`; if(op<=0) { clearInterval(m); p.remove(); } }, 16);
+            }
+        });
+
+        function spawnSparkle(e) {
+            const x = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const y = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            const s = document.createElement('div');
+            s.className = 'sparkle'; s.style.width = '2px'; s.style.height = '2px'; s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.background = '#fff'; s.style.position = 'absolute';
+            document.body.appendChild(s);
+            setTimeout(() => s.remove(), 800);
+        }
+
+        const canvas = document.getElementById('star-canvas');
+        const ctx = canvas.getContext('2d');
+        function drawStars() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            ctx.fillStyle = "white";
+            for(let i=0; i<100; i++) { ctx.beginPath(); ctx.arc(Math.random()*canvas.width, Math.random()*canvas.height, 0.4, 0, 6.28); ctx.fill(); }
+        }
+        drawStars(); window.addEventListener('resize', drawStars);
+    </script>
+</body>
+</html>
